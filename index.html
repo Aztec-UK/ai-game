@@ -49,15 +49,15 @@
 <script>
     let energy = 5;
 
-    // Built-in narrative generator for instant local play
-    const storyThemes = [
-        "The massive iron gates creak open, revealing a glowing courtyard filled with floating crystals and ancient whispers. A shadowed figure steps forward from the mist.",
-        "As you cross the threshold, the world warps around you into a shimmering forest of silver leaves. Two paths diverge ahead: one bathed in light, the other shrouded in storm clouds.",
-        "You step inside and the gates seal shut behind you. Before you stands an ancient obsidian pedestal with three glowing runes: Fire, Void, and Resonance.",
-        "A sudden pulse of energy ripples through the air as you move. A spectral Guardian materializes, blocking your path with a raised, glowing staff."
+    // Fallback stories if no HF key is provided
+    const localStories = [
+        "The massive iron gates creak open, revealing a glowing courtyard filled with floating crystals.",
+        "As you cross the threshold, two paths diverge ahead: one bathed in light, the other shrouded in storm clouds.",
+        "Before you stands an ancient obsidian pedestal with three glowing runes: Fire, Void, and Resonance.",
+        "A sudden pulse of energy ripples through the air as a spectral Guardian materializes."
     ];
 
-    function sendAction() {
+    async function sendAction() {
         const inputField = document.getElementById("user-input");
         const consoleBox = document.getElementById("console");
         const actionText = inputField.value.trim();
@@ -72,26 +72,72 @@
         energy--;
         document.getElementById("energy-count").innerText = energy;
 
-        const actionFormatted = "\n\n> You: " + actionText;
+        const actionFormatted = "\n\n> You: " + actionText + "\n> AI: Thinking...";
         consoleBox.innerText += actionFormatted;
         inputField.value = "";
         consoleBox.scrollTop = consoleBox.scrollHeight;
 
-        // Pick a dynamic narrative outcome
-        const randomStory = storyThemes[Math.floor(Math.random() * storyThemes.length)];
-        const aiReply = `\n> AI: You execute "${actionText}". ${randomStory}`;
+        // Check if player saved an HF Token in browser storage
+        let hfToken = localStorage.getItem("hf_api_token");
 
-        // Simulate instant local game tick
-        setTimeout(() => {
-            consoleBox.innerText += aiReply;
-            consoleBox.scrollTop = consoleBox.scrollHeight;
-
-            if (energy <= 0) {
-                setTimeout(() => {
-                    document.getElementById("paywall-modal").style.display = "flex";
-                }, 800);
+        if (!hfToken) {
+            // Optional: Ask for key once, or click Cancel to play offline mode
+            const userChoice = prompt("Enter your free Hugging Face Token (starts with hf_...) to use live AI, or leave blank to play offline mode:");
+            if (userChoice && userChoice.trim().startsWith("hf_")) {
+                hfToken = userChoice.trim();
+                localStorage.setItem("hf_api_token", hfToken);
             }
-        }, 300);
+        }
+
+        if (hfToken) {
+            // Live Hugging Face API Call
+            try {
+                const response = await fetch("https://api-inference.huggingface.co/models/Qwen/Qwen2.5-7B-Instruct/v1/chat/completions", {
+                    method: "POST",
+                    headers: {
+                        "Authorization": `Bearer ${hfToken}`,
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        model: "Qwen/Qwen2.5-7B-Instruct",
+                        messages: [
+                            { role: "system", content: "You are the Game Master of a high-fantasy interactive game. Respond in 2-3 short sentences to player actions." },
+                            { role: "user", content: actionText }
+                        ],
+                        max_tokens: 150
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.error) {
+                    // Fall back to local if API errors out
+                    consoleBox.innerText = consoleBox.innerText.replace("> AI: Thinking...", "> AI: [HF Error] " + (data.error.message || data.error));
+                } else {
+                    const aiReply = data.choices[0].message.content;
+                    consoleBox.innerText = consoleBox.innerText.replace("> AI: Thinking...", "> AI: " + aiReply);
+                }
+            } catch (err) {
+                // Network error fallback
+                const fallback = localStories[Math.floor(Math.random() * localStories.length)];
+                consoleBox.innerText = consoleBox.innerText.replace("> AI: Thinking...", "> AI: " + fallback);
+            }
+        } else {
+            // Local engine fallback (Zero API delay, zero key required)
+            setTimeout(() => {
+                const fallback = localStories[Math.floor(Math.random() * localStories.length)];
+                consoleBox.innerText = consoleBox.innerText.replace("> AI: Thinking...", `> AI: You execute "${actionText}". ${fallback}`);
+                consoleBox.scrollTop = consoleBox.scrollHeight;
+            }, 300);
+        }
+
+        consoleBox.scrollTop = consoleBox.scrollHeight;
+
+        if (energy <= 0) {
+            setTimeout(() => {
+                document.getElementById("paywall-modal").style.display = "flex";
+            }, 800);
+        }
     }
 </script>
 </body>
