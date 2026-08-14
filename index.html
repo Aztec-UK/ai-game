@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chronicle Zero - AI World Engine</title>
+    <style>
+        :root { --bg: #0f172a; --panel: #1e293b; --accent: #38bdf8; --text: #f8fafc; }
+        body { background: var(--bg); color: var(--text); font-family: monospace; display: flex; justify-content: center; padding: 20px; margin: 0; }
+        .container { width: 100%; max-width: 700px; background: var(--panel); border-radius: 8px; padding: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); }
+        .status-bar { display: flex; justify-content: space-between; margin-bottom: 15px; border-bottom: 1px solid #334155; padding-bottom: 10px; }
+        .energy { color: #facc15; font-weight: bold; }
+        #console { height: 350px; overflow-y: auto; background: #020617; padding: 15px; border-radius: 6px; margin-bottom: 15px; white-space: pre-wrap; line-height: 1.5; }
+        .controls { display: flex; gap: 10px; }
+        input[type="text"] { flex: 1; background: #020617; border: 1px solid #334155; color: var(--text); padding: 12px; border-radius: 6px; font-family: monospace; }
+        button { background: var(--accent); color: #000; border: none; padding: 12px 20px; border-radius: 6px; font-weight: bold; cursor: pointer; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); justify-content: center; align-items: center; }
+        .modal-content { background: var(--panel); padding: 30px; border-radius: 8px; text-align: center; max-width: 400px; }
+        .pay-btn { background: #22c55e; color: white; padding: 15px 25px; text-decoration: none; display: inline-block; border-radius: 6px; font-weight: bold; margin-top: 15px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="status-bar">
+        <span>⚡ CHRONICLE ZERO v0.1</span>
+        <span>Actions Remaining: <span id="energy-count" class="energy">5</span></span>
+    </div>
+
+    <div id="console">System initialized...\nWelcome, Traveler. You stand before the Gates of the Evolving AI Realm. What do you do?</div>
+
+    <div class="controls">
+        <input type="text" id="user-input" placeholder="Type your action here..." onkeydown="if(event.key==='Enter') sendAction()">
+        <button onclick="sendAction()">ACT</button>
+    </div>
+</div>
+
+<!-- Out of Energy Paywall Modal -->
+<div id="paywall-modal" class="modal">
+    <div class="modal-content">
+        <h2>⚡ Out of Energy!</h2>
+        <p>You have used all your free AI actions for today.</p>
+        <p>Refill 100 Actions immediately to continue playing and shaping the world.</p>
+        <!-- REPLACE THE HREF BELOW WITH YOUR STRIPE PAYMENT LINK -->
+        <a href="https://buy.stripe.com/YOUR_LINK_HERE" target="_blank" class="pay-btn">Refill 100 Actions ($2.99)</a>
+    </div>
+</div>
+
+<script>
+    let energy = 5;
+
+    // Built-in narrative generator for instant local play
+    const storyThemes = [
+        "The massive iron gates creak open, revealing a glowing courtyard filled with floating crystals and ancient whispers. A shadowed figure steps forward from the mist.",
+        "As you cross the threshold, the world warps around you into a shimmering forest of silver leaves. Two paths diverge ahead: one bathed in light, the other shrouded in storm clouds.",
+        "You step inside and the gates seal shut behind you. Before you stands an ancient obsidian pedestal with three glowing runes: Fire, Void, and Resonance.",
+        "A sudden pulse of energy ripples through the air as you move. A spectral Guardian materializes, blocking your path with a raised, glowing staff."
+    ];
+
+    function sendAction() {
+        const inputField = document.getElementById("user-input");
+        const consoleBox = document.getElementById("console");
+        const actionText = inputField.value.trim();
+
+        if (!actionText) return;
+
+        if (energy <= 0) {
+            document.getElementById("paywall-modal").style.display = "flex";
+            return;
+        }
+
+        energy--;
+        document.getElementById("energy-count").innerText = energy;
+
+        const actionFormatted = "\n\n> You: " + actionText;
+        consoleBox.innerText += actionFormatted;
+        inputField.value = "";
+        consoleBox.scrollTop = consoleBox.scrollHeight;
+
+        // Pick a dynamic narrative outcome
+        const randomStory = storyThemes[Math.floor(Math.random() * storyThemes.length)];
+        const aiReply = `\n> AI: You execute "${actionText}". ${randomStory}`;
+
+        // Simulate instant local game tick
+        setTimeout(() => {
+            consoleBox.innerText += aiReply;
+            consoleBox.scrollTop = consoleBox.scrollHeight;
+
+            if (energy <= 0) {
+                setTimeout(() => {
+                    document.getElementById("paywall-modal").style.display = "flex";
+                }, 800);
+            }
+        }, 300);
+    }
+</script>
+</body>
+</html>
